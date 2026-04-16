@@ -1,0 +1,338 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    /* === TASK FORM — UNIQUE PREMIUM STYLES === */
+
+    /* Floating entrance animation for the card */
+    @keyframes floatIn {
+        0%   { opacity: 0; transform: translateY(40px) scale(0.96); }
+        100% { opacity: 1; transform: translateY(0)    scale(1); }
+    }
+
+    /* Shimmer sweep for the glowing top border */
+    @keyframes shimmer {
+        0%   { background-position: -200% center; }
+        100% { background-position: 200% center; }
+    }
+
+    /* Subtle label float animation on focus */
+    @keyframes labelPop {
+        0%   { transform: scale(1); }
+        50%  { transform: scale(1.04); }
+        100% { transform: scale(1); }
+    }
+
+    .task-form-card {
+        animation: floatIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        position: relative;
+        background: linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(17,24,39,0.92) 100%);
+        border: 1px solid rgba(99,102,241,0.18);
+        border-radius: 28px;
+        padding: 3rem;
+        max-width: 680px;
+        margin: 0 auto;
+        box-shadow:
+            0 0 0 1px rgba(99,102,241,0.08),
+            0 25px 60px -12px rgba(0,0,0,0.7),
+            0 0 80px rgba(99,102,241,0.07) inset;
+        backdrop-filter: blur(28px);
+        -webkit-backdrop-filter: blur(28px);
+    }
+
+    /* Animated glowing top-accent bar */
+    .task-form-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        border-radius: 28px 28px 0 0;
+        background: linear-gradient(90deg,
+            transparent 0%,
+            #6366f1 20%,
+            #a855f7 50%,
+            #ec4899 80%,
+            transparent 100%);
+        background-size: 200% auto;
+        animation: shimmer 3s linear infinite;
+    }
+
+    /* Corner glow orbs */
+    .task-form-card::after {
+        content: '';
+        position: absolute;
+        bottom: -40px; right: -40px;
+        width: 180px; height: 180px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(168,85,247,0.12) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    /* === FORM HEADER === */
+    .form-header-icon {
+        width: 56px; height: 56px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #6366f1, #a855f7);
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 0 25px rgba(99,102,241,0.5), 0 0 60px rgba(99,102,241,0.15);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .form-header-icon:hover {
+        transform: rotate(12deg) scale(1.1);
+        box-shadow: 0 0 35px rgba(99,102,241,0.7), 0 0 80px rgba(99,102,241,0.2);
+    }
+
+    /* === CUSTOM INPUT FIELDS === */
+    .task-input-group {
+        position: relative;
+        margin-bottom: 1.6rem;
+    }
+
+    .task-input-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #94a3b8;
+        margin-bottom: 0.55rem;
+        transition: color 0.2s ease;
+    }
+
+    .task-input-group:focus-within .task-input-label {
+        color: #a5b4fc;
+        animation: labelPop 0.25s ease;
+    }
+
+    /* Base input style */
+    .task-input-group input,
+    .task-input-group textarea,
+    .task-input-group select {
+        width: 100%;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(51, 65, 85, 0.7);
+        border-radius: 14px;
+        padding: 0.9rem 1.2rem;
+        color: #e2e8f0;
+        font-size: 0.97rem;
+        font-family: inherit;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .task-input-group textarea {
+        resize: vertical;
+        min-height: 110px;
+    }
+
+    /* Glowing focus ring */
+    .task-input-group input:focus,
+    .task-input-group textarea:focus,
+    .task-input-group select:focus {
+        border-color: rgba(99,102,241,0.7);
+        background: rgba(15, 23, 42, 0.95);
+        box-shadow:
+            0 0 0 3px rgba(99,102,241,0.15),
+            0 0 20px rgba(99,102,241,0.1);
+    }
+
+    /* Hover state */
+    .task-input-group input:hover,
+    .task-input-group textarea:hover,
+    .task-input-group select:hover {
+        border-color: rgba(99,102,241,0.35);
+    }
+
+    /* Custom select arrow */
+    .task-input-group select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236366f1'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 18px;
+        padding-right: 3rem;
+        cursor: pointer;
+    }
+    .task-input-group select option {
+        background: #0f172a;
+        color: #e2e8f0;
+    }
+
+    /* === LEFT ACCENT INDICATOR === */
+    .task-input-group::before {
+        content: '';
+        position: absolute;
+        left: -24px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 3px;
+        height: 0;
+        border-radius: 4px;
+        background: linear-gradient(to bottom, #6366f1, #a855f7);
+        transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .task-input-group:focus-within::before {
+        height: 70%;
+    }
+
+    /* === ERROR MESSAGE === */
+    .task-field-error {
+        font-size: 0.78rem;
+        color: #f87171;
+        margin-top: 0.45rem;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-weight: 500;
+    }
+
+    /* === DIVIDER === */
+    .form-divider {
+        height: 1px;
+        background: linear-gradient(to right, transparent, rgba(99,102,241,0.25), transparent);
+        margin: 2rem 0;
+    }
+
+    /* === ACTION BUTTONS === */
+    .form-btn-save {
+        position: relative;
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+        background-size: 200% auto;
+        color: white;
+        font-weight: 700;
+        font-size: 0.97rem;
+        letter-spacing: 0.03em;
+        padding: 0.85rem 2.2rem;
+        border-radius: 14px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.4s ease;
+        box-shadow: 0 0 20px rgba(99,102,241,0.35), 0 4px 15px rgba(0,0,0,0.3);
+        overflow: hidden;
+    }
+    .form-btn-save::after {
+        content: '';
+        position: absolute;
+        top: -50%; left: -60%;
+        width: 60%; height: 200%;
+        background: rgba(255,255,255,0.12);
+        transform: skewX(-25deg);
+        transition: left 0.5s ease;
+    }
+    .form-btn-save:hover {
+        background-position: right center;
+        transform: translateY(-3px);
+        box-shadow: 0 0 35px rgba(99,102,241,0.55), 0 8px 25px rgba(0,0,0,0.4);
+    }
+    .form-btn-save:hover::after {
+        left: 130%;
+    }
+    .form-btn-save:active {
+        transform: translateY(-1px);
+    }
+
+    .form-btn-cancel {
+        background: rgba(30,41,59,0.8);
+        border: 1px solid rgba(51,65,85,0.8);
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 0.97rem;
+        padding: 0.85rem 2rem;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .form-btn-cancel:hover {
+        background: rgba(30,41,59,1);
+        border-color: rgba(99,102,241,0.4);
+        color: #e2e8f0;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+</style>
+
+<div class="flex justify-center items-start py-8 px-4">
+    <div class="task-form-card w-full">
+
+        <!-- Header -->
+        <div class="flex items-center gap-4 mb-8">
+            <div class="form-header-icon">
+                <svg width="28" height="28" fill="none" stroke="white" viewBox="0 0 24 24">
+                    {% if form.instance.pk %}
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    {% else %}
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
+                    {% endif %}
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-white leading-tight">
+                    {% if form.instance.pk %}Edit Task{% else %}Create New Task{% endif %}
+                </h2>
+                <p class="text-slate-400 text-sm mt-0.5">
+                    {% if form.instance.pk %}Update your task details below.{% else %}Fill in the details to add a new task.{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" class="pl-6">
+            {% csrf_token %}
+
+            {% for field in form %}
+            <div class="task-input-group">
+                <label class="task-input-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div class="task-field-error">
+                        <svg width="13" height="13" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                        {{ field.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="form-divider"></div>
+
+            <div class="flex justify-end gap-3 mt-2">
+                <a href="{% url 'task_list' %}" class="form-btn-cancel">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    Cancel
+                </a>
+                <button type="submit" class="form-btn-save">
+                    {% if form.instance.pk %}
+                        Update Task ✓
+                    {% else %}
+                        Save Task ✨
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    // Add .form-control class to all Django-generated inputs so base styles still apply
+    document.querySelectorAll('.task-input-group input, .task-input-group textarea, .task-input-group select').forEach(el => {
+        el.removeAttribute('class'); // remove inline Django widget classes
+    });
+
+    // Inject placeholder text on inputs for polish
+    const placeholders = {
+        'id_title':       'e.g. Finish project report',
+        'id_description': 'What needs to be done? Add any relevant details...',
+        'id_due_date':    '',
+    };
+    Object.entries(placeholders).forEach(([id, ph]) => {
+        const el = document.getElementById(id);
+        if (el) el.placeholder = ph;
+    });
+</script>
+
+{% endblock %}

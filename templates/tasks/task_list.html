@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<style>
+    /* ===== MODAL BACKDROP ===== */
+    @keyframes backdropIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+    @keyframes modalPop {
+        0%   { opacity: 0; transform: translateY(50px) scale(0.93); }
+        70%  { transform: translateY(-6px) scale(1.01); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modalOut {
+        from { opacity: 1; transform: scale(1); }
+        to   { opacity: 0; transform: scale(0.9) translateY(30px); }
+    }
+    @keyframes shimmer {
+        0%   { background-position: -200% center; }
+        100% { background-position: 200% center; }
+    }
+
+    #modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.7);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        z-index: 999;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        overflow-y: auto;
+    }
+    #modal-backdrop.open {
+        display: flex;
+        animation: backdropIn 0.25s ease both;
+    }
+    #modal-backdrop.closing {
+        animation: backdropIn 0.2s ease reverse both;
+    }
+
+    /* ===== MODAL CARD ===== */
+    .modal-card {
+        position: relative;
+        background: linear-gradient(145deg, rgba(15,23,42,0.98) 0%, rgba(17,24,39,0.96) 100%);
+        border: 1px solid rgba(99,102,241,0.25);
+        border-radius: 28px;
+        padding: 2.8rem;
+        width: 100%;
+        max-width: 620px;
+        box-shadow:
+            0 0 0 1px rgba(99,102,241,0.1),
+            0 30px 80px -10px rgba(0,0,0,0.85),
+            0 0 120px rgba(99,102,241,0.08) inset;
+        backdrop-filter: blur(32px);
+        overflow: hidden;
+    }
+    #modal-backdrop.open .modal-card {
+        animation: modalPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #modal-backdrop.closing .modal-card {
+        animation: modalOut 0.2s ease both;
+    }
+
+    /* Shimmer top border */
+    .modal-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg,
+            transparent 0%, #6366f1 20%, #a855f7 50%, #ec4899 80%, transparent 100%);
+        background-size: 200% auto;
+        animation: shimmer 2.5s linear infinite;
+    }
+
+    /* Glow orb top-right */
+    .modal-card::after {
+        content: '';
+        position: absolute;
+        top: -60px; right: -60px;
+        width: 200px; height: 200px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    /* Close button */
+    .modal-close-btn {
+        position: absolute;
+        top: 1.2rem; right: 1.2rem;
+        width: 36px; height: 36px;
+        border-radius: 10px;
+        background: rgba(30,41,59,0.8);
+        border: 1px solid rgba(51,65,85,0.7);
+        color: #94a3b8;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        z-index: 10;
+    }
+    .modal-close-btn:hover {
+        background: rgba(99,102,241,0.15);
+        border-color: rgba(99,102,241,0.4);
+        color: #a5b4fc;
+        transform: rotate(90deg);
+    }
+
+    /* ===== MODAL FORM INPUTS ===== */
+    .modal-input-group { position: relative; margin-bottom: 1.4rem; }
+
+    .modal-input-label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 0.5rem;
+        transition: color 0.2s ease;
+    }
+    .modal-input-group:focus-within .modal-input-label { color: #a5b4fc; }
+
+    .modal-input-group input,
+    .modal-input-group textarea,
+    .modal-input-group select {
+        width: 100%;
+        background: rgba(2, 6, 23, 0.6);
+        border: 1px solid rgba(30,41,59,0.9);
+        border-radius: 13px;
+        padding: 0.82rem 1.1rem;
+        color: #e2e8f0;
+        font-size: 0.95rem;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        -webkit-appearance: none;
+    }
+    .modal-input-group textarea { resize: vertical; min-height: 95px; }
+    .modal-input-group input:focus,
+    .modal-input-group textarea:focus,
+    .modal-input-group select:focus {
+        border-color: rgba(99,102,241,0.65);
+        box-shadow: 0 0 0 3px rgba(99,102,241,0.12), 0 0 18px rgba(99,102,241,0.08);
+    }
+    .modal-input-group select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236366f1'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 17px;
+        padding-right: 2.8rem;
+        cursor: pointer;
+    }
+    .modal-input-group select option { background: #0f172a; color: #e2e8f0; }
+
+    /* Left accent bar */
+    .modal-input-group::before {
+        content: '';
+        position: absolute;
+        left: -1.5rem; top: 50%;
+        transform: translateY(-50%);
+        width: 3px; height: 0;
+        border-radius: 4px;
+        background: linear-gradient(to bottom, #6366f1, #a855f7);
+        transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-input-group:focus-within::before { height: 65%; }
+
+    .modal-field-error {
+        font-size: 0.77rem; color: #f87171;
+        margin-top: 0.4rem;
+        display: flex; align-items: center; gap: 0.3rem; font-weight: 500;
+    }
+    .modal-divider {
+        height: 1px;
+        background: linear-gradient(to right, transparent, rgba(99,102,241,0.2), transparent);
+        margin: 1.8rem 0;
+    }
+
+    /* Save button */
+    .modal-btn-save {
+        position: relative;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
+        background-size: 200% auto;
+        color: white; font-weight: 700; font-size: 0.95rem;
+        padding: 0.8rem 2rem; border-radius: 13px; border: none;
+        cursor: pointer; overflow: hidden;
+        transition: all 0.35s ease;
+        box-shadow: 0 0 18px rgba(99,102,241,0.35), 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .modal-btn-save::after {
+        content: '';
+        position: absolute; top: -50%; left: -65%;
+        width: 55%; height: 200%;
+        background: rgba(255,255,255,0.13);
+        transform: skewX(-25deg);
+        transition: left 0.45s ease;
+    }
+    .modal-btn-save:hover {
+        background-position: right center;
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(99,102,241,0.5), 0 6px 20px rgba(0,0,0,0.4);
+    }
+    .modal-btn-save:hover::after { left: 125%; }
+
+    .modal-btn-cancel {
+        background: rgba(30,41,59,0.75);
+        border: 1px solid rgba(51,65,85,0.8);
+        color: #94a3b8; font-weight: 600; font-size: 0.95rem;
+        padding: 0.8rem 1.8rem; border-radius: 13px;
+        cursor: pointer; transition: all 0.22s ease;
+        display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .modal-btn-cancel:hover {
+        background: rgba(30,41,59,1);
+        border-color: rgba(99,102,241,0.35);
+        color: #e2e8f0;
+        transform: translateY(-1px);
+    }
+</style>
+
+<!-- ===== HEADER BAR ===== -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+    <h2 class="text-3xl font-bold text-white drop-shadow-md">My Tasks</h2>
+    <button id="open-modal-btn" class="btn-primary flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+        </svg>
+        New Task
+    </button>
+</div>
+
+<!-- ===== TASK GRID ===== -->
+{% if tasks %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
+        {% for task in tasks %}
+            <div class="glass-card flex flex-col group hover:-translate-y-2 transition-all duration-300! p-6!">
+                <div class="flex-grow">
+                    <h3 class="text-xl font-bold text-white mb-3 group-hover:text-brand transition-colors">{{ task.title }}</h3>
+                    <p class="text-slate-400 mb-6 leading-relaxed text-sm">{{ task.description|truncatechars:100|default:"No description provided." }}</p>
+                </div>
+                <div class="flex flex-col gap-5 mt-auto">
+                    <div class="flex items-center justify-between border-t border-slate-700/50 pt-4">
+                        <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider
+                            {% if task.status == 'completed' %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
+                            {% elif task.status == 'in_progress' %} bg-amber-500/10 text-amber-400 border border-amber-500/20
+                            {% else %} bg-slate-500/10 text-slate-400 border border-slate-500/20 {% endif %}">
+                            {{ task.get_status_display }}
+                        </span>
+                        {% if task.due_date %}
+                            <span class="text-sm font-medium flex items-center gap-1.5 text-slate-400 bg-slate-800/50 px-2 py-1 rounded-md border border-slate-700/50">
+                                <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                {{ task.due_date|date:"M d, Y" }}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="flex gap-3">
+                        <a href="{% url 'task_update' task.id %}" class="btn-secondary flex-1 text-sm py-2">Edit</a>
+                        <a href="{% url 'task_delete' task.id %}" class="btn-danger flex-1 text-sm py-2">Delete</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-card text-center py-12 flex flex-col items-center justify-center max-w-2xl mx-auto mt-10 border border-brand/20">
+        <img src="{% static 'images/empty.png' %}" alt="No tasks" class="w-56 h-56 object-cover object-center rounded-3xl mb-8 shadow-[0_0_40px_rgba(99,102,241,0.2)] hover:scale-105 hover:rotate-3 transition-all duration-500">
+        <h3 class="text-3xl font-bold text-white mb-4">No tasks yet</h3>
+        <p class="text-slate-400 text-lg max-w-md mb-8">Get started by creating your first task to stay organized and boost your productivity.</p>
+        <button id="open-modal-empty-btn" class="btn-primary py-3 px-8 text-lg">Create Your First Task</button>
+    </div>
+{% endif %}
+
+
+<!-- ===== MODAL POPUP ===== -->
+<div id="modal-backdrop">
+    <div class="modal-card" id="modal-card">
+
+        <!-- Close button -->
+        <button class="modal-close-btn" id="close-modal-btn" aria-label="Close">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+
+        <!-- Modal Header -->
+        <div class="flex items-center gap-4 mb-7">
+            <div style="width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;box-shadow:0 0 25px rgba(99,102,241,0.5);">
+                <svg width="26" height="26" fill="none" stroke="white" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-white">Create New Task</h2>
+                <p class="text-slate-400 text-sm mt-0.5">Add a task to your board</p>
+            </div>
+        </div>
+
+        <!-- Task Form inside Modal -->
+        <form method="POST" action="{% url 'task_create' %}" class="pl-6">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="modal-input-group">
+                    <label class="modal-input-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="modal-field-error">
+                            <svg width="13" height="13" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                            {{ field.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="modal-divider"></div>
+
+            <div class="flex justify-end gap-3">
+                <button type="button" class="modal-btn-cancel" id="cancel-form-btn">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    Cancel
+                </button>
+                <button type="submit" class="modal-btn-save">Save Task ✨</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const backdrop = document.getElementById('modal-backdrop');
+    const openBtn  = document.getElementById('open-modal-btn');
+    const emptyBtn = document.getElementById('open-modal-empty-btn');
+    const closeBtn = document.getElementById('close-modal-btn');
+    const cancelBtn = document.getElementById('cancel-form-btn');
+
+    function openModal() {
+        backdrop.classList.remove('closing');
+        backdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        // Polish input styles
+        backdrop.querySelectorAll('input, textarea, select').forEach(el => el.removeAttribute('class'));
+        const phs = { id_title: 'e.g. Finish project report', id_description: 'Describe the task...' };
+        Object.entries(phs).forEach(([id, ph]) => { const el = document.getElementById(id); if (el) el.placeholder = ph; });
+    }
+
+    function closeModal() {
+        backdrop.classList.add('closing');
+        setTimeout(() => {
+            backdrop.classList.remove('open', 'closing');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    emptyBtn?.addEventListener('click', openModal);
+    closeBtn?.addEventListener('click', closeModal);
+    cancelBtn?.addEventListener('click', closeModal);
+
+    // Click outside modal to close
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+
+    // ESC key to close
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && backdrop.classList.contains('open')) closeModal(); });
+
+    // Auto-open modal if form has errors (after a failed submission)
+    {% if form.errors %}
+    openModal();
+    {% endif %}
+</script>
+
+{% endblock %}

@@ -1,0 +1,289 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Tasks</title>
+    <meta name="description" content="A premium task management application.">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#6366f1',
+                        brandHover: '#4f46e5',
+                        background: '#020617',
+                        surface: '#0f172a',
+                        surfaceBorder: '#1e293b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        @layer base {
+            body {
+                @apply bg-background text-slate-300 font-sans min-h-screen flex flex-col selection:bg-brand selection:text-white;
+            }
+        }
+
+        @layer components {
+            .btn-primary {
+                @apply inline-flex justify-center items-center bg-brand hover:bg-brandHover text-white font-medium py-2.5 px-6 rounded-xl transition-all duration-300 transform hover:-translate-y-1 shadow-[0_0_15px_rgba(99,102,241,0.3)] hover:shadow-[0_0_25px_rgba(99,102,241,0.5)];
+            }
+            .btn-secondary {
+                @apply inline-flex justify-center items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium py-2.5 px-6 rounded-xl transition-all duration-300 transform hover:-translate-y-1 shadow-lg;
+            }
+            .btn-danger {
+                @apply inline-flex justify-center items-center bg-red-600/90 hover:bg-red-500 text-white font-medium py-2.5 px-6 rounded-xl transition-all duration-300 transform hover:-translate-y-1 shadow-[0_0_15px_rgba(220,38,38,0.3)] hover:shadow-[0_0_25px_rgba(220,38,38,0.5)];
+            }
+            .form-control {
+                @apply mt-2 block w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all;
+            }
+            .glass-card {
+                @apply bg-surface/80 border border-surfaceBorder backdrop-blur-2xl rounded-3xl p-8 shadow-2xl;
+            }
+        }
+    </style>
+</head>
+<body class="relative overflow-x-hidden min-h-screen">
+    <!-- Animated Particle Mesh Canvas Background -->
+    <canvas id="bg-canvas" class="fixed inset-0 w-full h-full" style="z-index:-1;"></canvas>
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-background/50 backdrop-blur-lg border-b border-surfaceBorder">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center relative z-10">
+            <a href="{% url 'task_list' %}" class="text-2xl font-bold text-white tracking-tight flex items-center gap-2 group">
+                <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-purple-600 flex items-center justify-center text-white shadow-[0_0_15px_rgba(99,102,241,0.5)] group-hover:rotate-12 transition-transform duration-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                </span>
+                Nexus<span class="text-brand">Tasks</span>
+            </a>
+            
+            <div class="flex items-center gap-4">
+                {% if user.is_authenticated %}
+                    <div class="flex items-center gap-4 mr-2">
+                        <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-brand font-semibold capitalize">
+                            {{ user.username|make_list|first }}
+                        </div>
+                        <span class="text-slate-400 hidden sm:block font-medium">{{ user.username }}</span>
+                    </div>
+                    <form method="post" action="{% url 'logout' %}" class="inline-block">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-secondary text-sm !py-2 !px-4">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn-secondary text-sm !py-2 !px-4">Login</a>
+                    <a href="{% url 'register' %}" class="btn-primary text-sm !py-2 !px-4">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-6 py-12 relative z-10 max-w-7xl">
+        {% if messages %}
+            <div class="mb-8 space-y-3">
+                {% for message in messages %}
+                    <div class="flex items-start gap-3 p-4 rounded-xl backdrop-blur-md border 
+                        {% if message.tags == 'error' %} bg-red-500/10 border-red-500/20 text-red-400
+                        {% elif message.tags == 'success' %} bg-emerald-500/10 border-emerald-500/20 text-emerald-400
+                        {% else %} bg-brand/10 border-brand/20 text-brand-400 {% endif %} shadow-lg">
+                        <p class="font-medium">{{ message }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock content %}
+    </main>
+
+    <footer class="border-t border-surfaceBorder bg-surface/30 mt-auto py-8">
+        <div class="container mx-auto px-6 text-center text-slate-500 text-sm">
+            &copy; 2026 NexusTasks. Built with precision and elegance.
+        </div>
+    </footer>
+
+    <script>
+    (function() {
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Color palette: deep navy to indigo/violet
+        const COLORS = [
+            'rgba(99,102,241,',   // indigo
+            'rgba(139,92,246,',   // violet
+            'rgba(168,85,247,',   // purple
+            'rgba(59,130,246,',   // blue
+            'rgba(236,72,153,',   // pink (accent)
+        ];
+
+        let mouse = { x: null, y: null };
+        let particles = [];
+        const NUM_PARTICLES = 90;
+        const CONNECTION_DIST = 170;
+        const MOUSE_REPEL_DIST = 120;
+
+        // Resize canvas to fill window
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Track mouse
+        window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('mouseleave', () => { mouse.x = null; mouse.y = null; });
+
+        // Particle class
+        class Particle {
+            constructor() { this.reset(true); }
+
+            reset(initial) {
+                this.x  = Math.random() * canvas.width;
+                this.y  = initial ? Math.random() * canvas.height : -10;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = Math.random() * 0.4 + 0.1;
+                this.radius = Math.random() * 2.2 + 0.6;
+                this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+                this.alpha = Math.random() * 0.6 + 0.2;
+                this.pulse = Math.random() * Math.PI * 2; // phase offset for pulsing
+                this.pulseSpeed = 0.02 + Math.random() * 0.01;
+            }
+
+            update() {
+                this.pulse += this.pulseSpeed;
+                const glowAlpha = this.alpha + Math.sin(this.pulse) * 0.15;
+
+                // Mouse repulsion
+                if (mouse.x !== null) {
+                    const dx = this.x - mouse.x;
+                    const dy = this.y - mouse.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < MOUSE_REPEL_DIST) {
+                        const force = (MOUSE_REPEL_DIST - dist) / MOUSE_REPEL_DIST;
+                        this.vx += (dx / dist) * force * 0.5;
+                        this.vy += (dy / dist) * force * 0.5;
+                    }
+                }
+
+                // Dampen velocity
+                this.vx *= 0.97;
+                this.vy *= 0.97;
+
+                // Drift back to natural fall speed
+                if (this.vy < 0.1) this.vy += 0.01;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Draw glow + core
+                ctx.beginPath();
+                const grd = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius * 4);
+                grd.addColorStop(0, this.color + Math.min(glowAlpha, 1) + ')');
+                grd.addColorStop(1, this.color + '0)');
+                ctx.fillStyle = grd;
+                ctx.arc(this.x, this.y, this.radius * 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Solid core dot
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color + Math.min(glowAlpha + 0.3, 1) + ')';
+                ctx.fill();
+
+                // Reset if off-screen
+                if (this.y > canvas.height + 20 || this.x < -50 || this.x > canvas.width + 50) {
+                    this.reset(false);
+                }
+            }
+        }
+
+        // Initialize particles
+        for (let i = 0; i < NUM_PARTICLES; i++) {
+            particles.push(new Particle());
+        }
+
+        // Draw connecting lines
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < CONNECTION_DIST) {
+                        const opacity = (1 - dist / CONNECTION_DIST) * 0.18;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(99,102,241,${opacity})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        // Draw animated hex grid overlay (subtle)
+        function drawHexGrid() {
+            const t = Date.now() / 6000;
+            const size = 60;
+            const cols = Math.ceil(canvas.width / (size * 1.5)) + 2;
+            const rows = Math.ceil(canvas.height / (size * Math.sqrt(3))) + 2;
+            ctx.save();
+            for (let q = -1; q < cols; q++) {
+                for (let r = -1; r < rows; r++) {
+                    const cx = q * size * 1.5;
+                    const cy = r * size * Math.sqrt(3) + (q % 2) * size * Math.sqrt(3) / 2;
+                    const pulse = Math.sin(t * 2 + q * 0.4 + r * 0.3) * 0.5 + 0.5;
+                    ctx.beginPath();
+                    for (let k = 0; k < 6; k++) {
+                        const angle = Math.PI / 180 * (60 * k - 30);
+                        const hx = cx + size * 0.95 * Math.cos(angle);
+                        const hy = cy + size * 0.95 * Math.sin(angle);
+                        k === 0 ? ctx.moveTo(hx, hy) : ctx.lineTo(hx, hy);
+                    }
+                    ctx.closePath();
+                    ctx.strokeStyle = `rgba(99,102,241,${0.03 + pulse * 0.04})`;
+                    ctx.lineWidth = 0.6;
+                    ctx.stroke();
+                }
+            }
+            ctx.restore();
+        }
+
+        // Main animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Deep dark background fade trail
+            ctx.fillStyle = 'rgba(2,6,23,0.18)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Full background on first draw
+            if (!animate._init) {
+                ctx.fillStyle = '#020617';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                animate._init = true;
+            }
+
+            drawHexGrid();
+            drawConnections();
+            particles.forEach(p => p.update());
+        }
+
+        animate();
+    })();
+    </script>
+</body>
+</html>
